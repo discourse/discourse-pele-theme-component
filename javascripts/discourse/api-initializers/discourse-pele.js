@@ -18,12 +18,36 @@ function decorate(element, helper) {
 
     const wrapper = document.createElement("div");
     wrapper.classList.add("pele-wrapper");
+    wrapper.dataset.src = src;
     helper.renderGlimmer(wrapper, PeleInline, { src });
     code.parentElement.replaceWith(wrapper);
   });
 }
 
+// Quoting a selection converts its HTML back to markdown, which would turn
+// the rendered SVG into stray label text. Map the wrapper back to its source.
+const richEditorExtension = {
+  nodeSpec: {
+    pele_wrapper: {
+      parseDOM: [
+        {
+          tag: "div.pele-wrapper[data-src]",
+          node: "code_block",
+          getAttrs: () => ({ params: "mermaid" }),
+          getContent: (dom, schema) =>
+            schema.nodes.code_block.create(
+              null,
+              schema.text(dom.dataset.src.replace(/\n$/, ""))
+            ).content,
+        },
+      ],
+    },
+  },
+};
+
 export default apiInitializer((api) => {
+  api.registerRichEditorExtension(richEditorExtension);
+
   api.addComposerToolbarPopupMenuOption({
     icon: "diagram-project",
     label: themePrefix("diagram"),
